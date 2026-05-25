@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Student
  */
 public class loginTest {
-    login QuickChat = new login();
+    login quickChat = new login();
      login loginSystem;
     public loginTest() {
        
