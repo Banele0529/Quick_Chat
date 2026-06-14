@@ -185,10 +185,10 @@ class login{
 
         return "Registration failed!";
     }
-}
+   }
 }
 
-    
+  
 
 
 class Message{
@@ -259,7 +259,7 @@ class Message{
         String choice = sc.nextLine();
         switch (choice){
             case "1": 
-                return "Message succesfully sent";
+                return "Message successfully sent";
             case "0":
                 return "Press 0 to delete the message";
             case "2":
@@ -333,16 +333,80 @@ public static void readStoredMessages() {
         System.out.println("Error reading file: " + e.getMessage());
     }
 }
+
+public static void loadMessagesFromJson() {
+    try {
+        java.io.File file = new java.io.File("message.json");
+        
+        if (!file.exists()) {
+            System.out.println("No existing messages file found. Starting fresh.");
+            return;
+        }
+        
+        Scanner reader = new Scanner(file);
+        
+
+        totalMessagesStored = 0;
+        
+        while (reader.hasNextLine()) {
+            String line = reader.nextLine();
+            
+            String messageID = extractValue(line, "messageID");
+            String recipient = extractValue(line, "recipient");
+            String messageText = extractValue(line, "message");
+            String messageHash = extractValue(line, "hash");
+            
+            if (totalMessagesStored < 100 && !messageID.isEmpty()) {
+                allMessageIDs[totalMessagesStored] = messageID;
+                allRecipients[totalMessagesStored] = recipient;
+                allMessageTexts[totalMessagesStored] = messageText;
+                allMessageHashes[totalMessagesStored] = messageHash;
+                totalMessagesStored++;
+            }
+        }
+        
+        reader.close();
+        System.out.println("Loaded " + totalMessagesStored + " messages from JSON file.");
+        
+    } catch (Exception e) {
+        System.out.println("Error loading messages: " + e.getMessage());
+    }
+}
+
+
+private static String extractValue(String json, String key) {
+    String searchKey = "\"" + key + "\":\"";
+    int startIndex = json.indexOf(searchKey);
     
+    if (startIndex == -1) {
+        return "";
+    }
+    
+    startIndex += searchKey.length();
+    int endIndex = json.indexOf("\"", startIndex);
+    
+    if (endIndex == -1) {
+        return "";
+    }
+    
+    return json.substring(startIndex, endIndex);
+    }   
 }
 public class QuickChat {
 
-    // Arrays and Variables
+    
     public static Message[] sentMessages = new Message[100];
     public static int messageIndex = 0;
     public static boolean loggedIn = false;
+    
+    public static String[] sentMessagesList = new String[100];
+    public static String[] disregardedMessagesList = new String[100];
+    public static String[] storedMessagesList = new String[100];
+    public static int sentCount = 0;
+    public static int disregardedCount = 0;
+    public static int storedCount = 0;
 
-    // Login Object
+
     public static login quickChat = new login();
 
     public static void main(String[] args) {
@@ -355,7 +419,7 @@ public class QuickChat {
 
         boolean authenticated = false;
 
-        // Registration/Login Menu
+        
         while (!authenticated) {
 
             System.out.println("\n1. Register New Account");
@@ -383,7 +447,7 @@ public class QuickChat {
         System.out.print("How many messages do you want to enter? ");
         int maxMessages = Integer.parseInt(sc.nextLine());
 
-        // Main Menu
+        
         while (true) {
 
             System.out.println("\n" + "=".repeat(30));
@@ -391,7 +455,8 @@ public class QuickChat {
             System.out.println("=".repeat(30));
             System.out.println("1. Send Messages");
             System.out.println("2. Show Recently Sent Messages");
-            System.out.println("3. Quit");
+            System.out.println("3. Stored Mesages");
+            System.out.println("4. Quit");
 
             System.out.print("Choose an option: ");
 
@@ -436,8 +501,14 @@ public class QuickChat {
                     Message.readStoredMessages();
                     
                     break;
-
+                    
                 case "3":
+                    
+                    storedMessagesMenu(sc);
+                    
+                    break;
+
+                case "4":
 
                     System.out.println("Total messages sent: " + messageIndex);
                     System.out.println("Goodbye!");
@@ -454,7 +525,7 @@ public class QuickChat {
         }
     }
 
-    // Register User
+    
     public static boolean registerNewUser(Scanner sc) {
 
         System.out.println("\n---- REGISTRATION ----");
@@ -538,7 +609,7 @@ public class QuickChat {
         return false;
     }
 
-    // Login Existing User
+    
     public static boolean loginExistingUser(Scanner sc) {
 
         System.out.println("\n---- LOGIN ----");
@@ -562,48 +633,282 @@ public class QuickChat {
         return false;
     }
 
-    // Send Message
-    public static void sendMessageFlow(Scanner sc) throws IOException {
+    
+public static void sendMessageFlow(Scanner sc) throws IOException {
+    
+    System.out.println("\n---- SEND MESSAGE ----");
+    
+    System.out.print("Enter recipient cell number (+27XXXXXXXXX): ");
+    String recipient = sc.nextLine();
+    
+    System.out.print("Enter Message (max 250 chars): ");
+    String text = sc.nextLine();
 
-        System.out.println("\n---- SEND MESSAGE ----");
+    if (text.length() > 250) {
+        
+        System.out.println("Please enter a message less than 250 characters.");
+        return;
+    }
 
-        System.out.print("Enter recipient cell number (+27XXXXXXXXX): ");
-        String recipient = sc.nextLine();
+    Message msg = new Message(recipient, text);
+    
+    System.out.println("\n---- MESSAGE PREVIEW ----");
+    
+    System.out.println("Message ID: " + msg.messageID);
+    System.out.println("Message Hash: " + msg.messageHash);
+    System.out.println("Recipient: " + msg.recipient);
+    System.out.println("Message: " + msg.messageText);
 
-        System.out.print("Enter Message (max 250 chars): ");
-        String text = sc.nextLine();
+    String result = msg.sentMessage(sc);
+    
+    System.out.println(result);
 
-        if (text.length() > 250) {
-
-            System.out.println("Please enter a message less than 250 characters.");
-            return;
-        }
-
-        Message msg = new Message(recipient, text);
-
-        System.out.println("\n---- MESSAGE PREVIEW ----");
-
-        System.out.println("Message ID: " + msg.messageID);
-        System.out.println("Message Hash: " + msg.messageHash);
-        System.out.println("Recipient: " + msg.recipient);
-        System.out.println("Message: " + msg.messageText);
-
-        String result = msg.sentMessage(sc);
-
-        System.out.println(result);
-
-        if (result.equals("Message successfully sent")) {
-
-            sentMessages[messageIndex] = msg;
-            messageIndex++;
-
-            msg.storeMessage();
-
-            System.out.println("\n" + "=".repeat(40));
-            System.out.println("Message sent successfully!");
-            System.out.println("=".repeat(40));
-
-            System.out.println(msg.printMessage());
+    if (result.equals("Message successfully sent")) {
+        
+        sentMessages[messageIndex] = msg;
+        sentMessagesList[sentCount] = msg.messageText;
+        sentCount++;
+        messageIndex++;
+        
+        msg.storeMessage();
+        
+        System.out.println("\n" + "=".repeat(40));
+        System.out.println("Message sent successfully!");
+        System.out.println("=".repeat(40));
+        
+        System.out.println(msg.printMessage());
+        
+    } else if (result.equals("Press 0 to delete the message")) {
+        disregardedMessagesList[disregardedCount] = msg.messageText;
+        disregardedCount++;
+        System.out.println("Message disregarded and deleted.");
+        
+    } else if (result.equals("Message successfully stored")) {
+        storedMessagesList[storedCount] = msg.messageText;
+        storedCount++;
+        System.out.println("Message stored for later.");
+    }
+}     
+   public static void storedMessagesMenu(Scanner sc) {
+    boolean backToMain = false;
+    
+    while (!backToMain) {
+        System.out.println("\n" + "=".repeat(40));
+        System.out.println("STORED MESSAGES MENU");
+        System.out.println("=".repeat(40));
+        System.out.println("a. Display sender and recipient of all stored messages");
+        System.out.println("b. Display the longest stored message");
+        System.out.println("c. Search for a message ID");
+        System.out.println("d. Search for all messages for a particular recipient");
+        System.out.println("e. Delete a message using message hash");
+        System.out.println("f. Display full report of all stored messages");
+        System.out.println("g. Back to Main Menu");
+        System.out.print("Choose an option: ");
+        
+        String choice = sc.nextLine().toLowerCase();
+        switch (choice) {
+            case "a":
+                displaySendersAndRecipients();
+                break;
+            case "b":
+                displayLongestMessage();
+                break;
+            case "c":
+                searchByMessageID(sc);
+                break;
+            case "d":
+                searchByRecipient(sc);
+                break;
+            case "e":
+                deleteByMessageHash(sc);
+                break;
+            case "f":
+                displayFullReport();
+                break;
+            case "g":
+                backToMain = true;
+                break;
+            default:
+                System.out.println("Invalid option. Please choose a-g.");
         }
     }
-}   
+}  
+     public static void displaySendersAndRecipients() {
+    System.out.println("\n" + "=".repeat(50));
+    System.out.println("SENDER AND RECIPIENT OF STORED MESSAGES");
+    System.out.println("=".repeat(50));
+    
+    if (Message.totalMessagesStored == 0) {
+        System.out.println("No stored messages found.");
+        return;
+    }
+    
+    for (int i = 0; i < Message.totalMessagesStored; i++) {
+        System.out.println("\nMessage " + (i + 1) + ":");
+        System.out.println("  Recipient: " + Message.allRecipients[i]);
+        System.out.println("  Message: " + Message.allMessageTexts[i]);
+     }
+   }
+     public static void displayLongestMessage() {
+    System.out.println("\n" + "=".repeat(50));
+    System.out.println("LONGEST STORED MESSAGE");
+    System.out.println("=".repeat(50));
+    
+    if (Message.totalMessagesStored == 0) {
+        System.out.println("No stored messages found.");
+        return;
+    }
+    
+    String longestMessage = Message.allMessageTexts[0];
+    int longestIndex = 0;
+    
+    for (int i = 1; i < Message.totalMessagesStored; i++) {
+        if (Message.allMessageTexts[i].length() > longestMessage.length()) {
+            longestMessage = Message.allMessageTexts[i];
+            longestIndex = i;
+        }
+    }
+    
+    System.out.println("\nLongest Message:");
+    System.out.println("  Message: " + longestMessage);
+    System.out.println("  Length: " + longestMessage.length() + " characters");
+    System.out.println("  Recipient: " + Message.allRecipients[longestIndex]);
+    System.out.println("  Message ID: " + Message.allMessageIDs[longestIndex]);
+    }
+     public static void searchByMessageID(Scanner sc) {
+    System.out.println("\n" + "=".repeat(50));
+    System.out.println("SEARCH MESSAGE BY ID");
+    System.out.println("=".repeat(50));
+    
+    System.out.print("Enter Message ID to search: ");
+    String searchID = sc.nextLine();
+    
+    boolean found = false;
+    
+    for (int i = 0; i < Message.totalMessagesStored; i++) {
+        if (Message.allMessageIDs[i].equals(searchID)) {
+            System.out.println("\nMessage Found!");
+            System.out.println("  Recipient: " + Message.allRecipients[i]);
+            System.out.println("  Message: " + Message.allMessageTexts[i]);
+            found = true;
+            break;
+        }
+    }
+    
+    if (!found) {
+        System.out.println("\nNo message found with ID: " + searchID);
+    }
+  }
+     public static void searchByRecipient(Scanner sc) {
+    System.out.println("\n" + "=".repeat(50));
+    System.out.println("SEARCH MESSAGES BY RECIPIENT");
+    System.out.println("=".repeat(50));
+    
+    System.out.print("Enter recipient number to search: ");
+    String searchRecipient = sc.nextLine();
+    
+    boolean found = false;
+    int count = 0;
+    
+    for (int i = 0; i < Message.totalMessagesStored; i++) {
+        if (Message.allRecipients[i].equals(searchRecipient)) {
+            if (!found) {
+                System.out.println("\nMessages for recipient: " + searchRecipient);
+                System.out.println("-".repeat(40));
+            }
+            System.out.println("\nMessage " + (count + 1) + ":");
+            System.out.println("  Message: " + Message.allMessageTexts[i]);
+            System.out.println("  Message ID: " + Message.allMessageIDs[i]);
+            found = true;
+            count++;
+        }
+    }
+    
+    if (!found) {
+        System.out.println("\nNo messages found for recipient: " + searchRecipient);
+    } else {
+        System.out.println("\nTotal messages found: " + count);
+    }
+  }
+ public static void deleteByMessageHash(Scanner sc) {
+    System.out.println("\n" + "=".repeat(50));
+    System.out.println("DELETE MESSAGE BY HASH");
+    System.out.println("=".repeat(50));
+    
+    System.out.print("Enter Message Hash to delete: ");
+    String searchHash = sc.nextLine().toUpperCase();
+    
+    boolean found = false;
+    int deleteIndex = -1;
+    
+    for (int i = 0; i < Message.totalMessagesStored; i++) {
+        if (Message.allMessageHashes[i].equals(searchHash)) {
+            deleteIndex = i;
+            found = true;
+            break;
+        }
+    }
+    
+    if (!found) {
+        System.out.println("\nNo message found with hash: " + searchHash);
+        return;
+    }
+    
+    System.out.println("\nMessage to delete:");
+    System.out.println("  Message: " + Message.allMessageTexts[deleteIndex]);
+    System.out.println("  Recipient: " + Message.allRecipients[deleteIndex]);
+    
+    System.out.print("\nAre you sure? (yes/no): ");
+    String confirm = sc.nextLine().toLowerCase();
+    
+    if (confirm.equals("yes")) {
+        for (int i = deleteIndex; i < Message.totalMessagesStored - 1; i++) {
+            Message.allMessageIDs[i] = Message.allMessageIDs[i + 1];
+            Message.allRecipients[i] = Message.allRecipients[i + 1];
+            Message.allMessageTexts[i] = Message.allMessageTexts[i + 1];
+            Message.allMessageHashes[i] = Message.allMessageHashes[i + 1];
+        }
+        
+        Message.totalMessagesStored--;
+        System.out.println("\n Message successfully deleted");
+    } else {
+        System.out.println("\nDeletion cancelled.");
+    }
+  }
+ public static void displayFullReport() {
+    System.out.println("\n" + "=".repeat(60));
+    System.out.println("FULL REPORT OF ALL STORED MESSAGES");
+    System.out.println("=".repeat(60));
+    
+    if (Message.totalMessagesStored == 0) {
+        System.out.println("No stored messages found.");
+        return;
+    }
+    
+    System.out.println("\n" + String.format("%-15s %-20s %-30s %-15s", 
+                       "Message Hash", "Recipient", "Message", "Message ID"));
+    System.out.println("-".repeat(80));
+    
+    for (int i = 0; i < Message.totalMessagesStored; i++) {
+        String hash = Message.allMessageHashes[i];
+        String recipient = Message.allRecipients[i];
+        String message = Message.allMessageTexts[i];
+        String id = Message.allMessageIDs[i];
+        
+        if (message.length() > 27) {
+            message = message.substring(0, 24) + "...";
+        }
+        
+        System.out.println(String.format("%-15s %-20s %-30s %-15s", 
+                         hash, recipient, message, id));
+    }
+    
+    System.out.println("\n" + "=".repeat(60));
+    System.out.println("SUMMARY");
+    System.out.println("=".repeat(60));
+    System.out.println("Total Messages Stored: " + Message.totalMessagesStored);
+    System.out.println("Total Messages Sent: " + sentCount);
+    System.out.println("Total Messages Disregarded: " + disregardedCount);
+    System.out.println("Total Messages Stored: " + storedCount);
+  }
+}
